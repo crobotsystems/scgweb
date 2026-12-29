@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import tours from "./tours.json";
 
 export type Post = { id: number; slug: string; title: string; excerpt: string; content: string; cover: string; category: string; status: string; published_at: string };
 export type Tour = { id: number; slug: string; title: string; category: string; summary: string; content: string; cover: string; price_cents: number; duration: string; max_guests: number; departure: string; times: string; status: string; payment_link: string };
@@ -50,6 +49,12 @@ async function repoPosts(): Promise<Post[]> {
   return res?.ok ? res.json() : [];
 }
 
+export async function repoTours(): Promise<Tour[]> {
+  const res = await fetch(`${import.meta.env.BASE_URL}tours.json`, { cache: "no-cache" }).catch(() => null);
+  if (!res?.ok) throw new ApiError("Tours could not be loaded right now.", res?.status ?? 0);
+  return res.json();
+}
+
 /** A repository post replaces the WordPress post with the same slug; a draft hides it. */
 async function allPosts() {
   const [local, remote] = await Promise.allSettled([repoPosts(), wordpressPosts()]);
@@ -64,7 +69,7 @@ async function allPosts() {
 
 export async function api<T>(path: string): Promise<T> {
   const url = new URL(path, "http://local");
-  if (url.pathname === "/tours") return tours as T;
+  if (url.pathname === "/tours") return (await repoTours()).filter((t) => t.status === "published") as T;
   const posts = await allPosts();
 
   const slug = url.pathname.match(/^\/posts\/(.+)$/)?.[1];

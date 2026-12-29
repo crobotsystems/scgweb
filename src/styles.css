@@ -22,10 +22,9 @@ nav { display:flex; gap:22px; align-items:center }
 .link { background:none; border:0; padding:0; color:var(--sea); text-decoration:underline; cursor:pointer; font:inherit }
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); gap:24px }
 .grid.four { grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)) }
-.hero { position:relative; isolation:isolate; overflow:hidden; color:#fff; min-height:min(92vh,820px); display:flex; align-items:flex-end; padding:150px 0 130px; background:linear-gradient(160deg,var(--deep),var(--sea)) }
-.slide { position:absolute; inset:0; z-index:-2; background-size:cover; background-position:center; opacity:0; transition:opacity 1.4s, transform 8s linear }
-.slide.on { opacity:1; transform:scale(1.07) }
-.hero::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgb(4 28 40 / .6),rgb(4 28 40 / .15) 40%,rgb(4 28 40 / .85)) }
+.hero { position:relative; isolation:isolate; overflow:hidden; color:#fff; min-height:min(92vh,820px); min-height:min(92svh,820px); display:flex; align-items:flex-end; padding:150px 0 130px; background:var(--deep) }
+.hero-photo { position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover; object-position:50% 55%; z-index:-2 }
+.hero::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgb(4 28 40 / .55),rgb(4 28 40 / .1) 35%,rgb(4 28 40 / .82)), linear-gradient(90deg,rgb(4 28 40 / .45),transparent 65%) }
 .hero h1 { max-width:13ch; font-size:clamp(2.7rem,8vw,5.6rem); margin:.15em 0; text-shadow:0 2px 24px rgb(0 0 0 / .35) } .hero em { color:var(--sun) }
 .hero p { max-width:52ch; font-size:1.15rem }
 .eyebrow { text-transform:uppercase; letter-spacing:.22em; font-size:.8rem !important; font-weight:600; margin:0 }
@@ -33,7 +32,6 @@ nav { display:flex; gap:22px; align-items:center }
 .btn.ghost { background:rgb(255 255 255 / .14); color:#fff; border:1px solid rgb(255 255 255 / .55); backdrop-filter:blur(6px) }
 .hero .search { max-width:460px; background:#fff; padding:6px; border-radius:999px } .hero .search input { border:0; border-radius:999px }
 .search button { border:0; border-radius:999px; background:var(--sea); color:#fff; padding:0 20px; font:600 .95rem Inter,system-ui; cursor:pointer }
-.dots { display:flex; gap:8px; margin-top:20px } .dots button { width:30px; height:5px; border:0; border-radius:3px; background:rgb(255 255 255 / .4); cursor:pointer; padding:0 } .dots button[aria-pressed=true] { background:var(--sun) }
 .widgets { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); gap:18px; position:relative; z-index:1 }
 section.wrap.widgets:not(.page):not(.today) { margin-top:-80px }
 .widget { background:rgb(255 255 255 / .94); backdrop-filter:blur(14px); border:1px solid #fff; border-radius:22px; padding:20px; box-shadow:0 18px 50px rgb(7 47 65 / .14); display:flex; flex-direction:column; gap:8px; color:var(--deep) }
@@ -99,3 +97,25 @@ table { width:100%; border-collapse:collapse; background:#fff; display:block; ov
 /* tiles sit on photos */
 a.tile, a.tile h3, a.tile p { color:#fff }
 .admin aside strong { color:#fff }
+.admin aside .link.current { color:var(--sun); font-weight:600 }
+.acts { white-space:nowrap } .acts .link + .link { margin-left:14px }
+body { overflow-wrap:break-word }
+.prose pre { overflow-x:auto } .prose figure, .prose video, .prose embed { max-width:100%; margin-inline:0 }
+.grid > *, .widgets > *, .split > *, .row > *, .cols > * { min-width:0 }
+input[type=date], input[type=datetime-local], input[type=file] { min-width:0; max-width:100% }
+@media (max-width:800px) {
+  .hero { min-height:min(88svh,720px); padding:96px 0 112px }
+  .hero-photo { object-position:36% 50% }
+  .hero h1 { font-size:clamp(2.4rem,11vw,3.4rem) }
+  .page { padding-block:20px 48px }
+  .top { position:relative }
+  .top nav a, .admin aside a, .admin aside .link { padding:6px 0 }
+  .btn, .search button, .toolbar button, .filebtn { min-height:44px }
+  blockquote { font-size:1.25rem; margin:36px auto; padding-left:16px }
+  .admin { grid-template-rows:auto 1fr } .admin aside { padding:12px 16px; column-gap:18px; row-gap:4px } .admin aside strong { width:100% }
+  table.list, table.list tbody, table.list tr, table.list td { display:block; width:100% }
+  table.list { background:none }
+  table.list tr { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 14px; margin-top:10px }
+  table.list td { border:0; padding:3px 0; text-align:left }
+  table.list .link { text-align:left; padding:4px 0 }
+}

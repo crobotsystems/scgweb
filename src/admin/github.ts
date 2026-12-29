@@ -1,6 +1,6 @@
 // The admin panel has no server: it commits to this repository through GitHub's API,
 // using a token that only the editor has. Each commit redeploys the site.
-import type { Post } from "../api";
+import type { Post, Tour } from "../api";
 
 export const REPO = "crobotsystems/scgweb";
 const BRANCH = "main";
@@ -55,20 +55,23 @@ async function put(path: string, content: Uint8Array, message: string, sha?: str
   await gh(`/contents/${path}`, { method: "PUT", body: JSON.stringify({ message, content: toBase64(content), sha, branch: BRANCH }) });
 }
 
-export async function readPosts(): Promise<{ posts: Post[]; sha?: string }> {
-  const file = await gh(`/contents/public/posts.json?ref=${BRANCH}`);
+type Kinds = { posts: Post; tours: Tour };
+export type Kind = keyof Kinds;
+
+export async function readList<K extends Kind>(kind: K): Promise<{ items: Kinds[K][]; sha?: string }> {
+  const file = await gh(`/contents/public/${kind}.json?ref=${BRANCH}`);
   const encoded: string = file.content || (await gh(`/git/blobs/${file.sha}`)).content; // files over 1 MB
   const bytes = Uint8Array.from(atob(encoded.replace(/\s/g, "")), (c) => c.charCodeAt(0));
-  return { posts: JSON.parse(new TextDecoder().decode(bytes)), sha: file.sha };
+  return { items: JSON.parse(new TextDecoder().decode(bytes)), sha: file.sha };
 }
 
 /** Applies a change to the newest copy of the file, retrying once if someone else saved in between. */
-export async function changePosts(change: (posts: Post[]) => Post[], message: string) {
+export async function changeList<K extends Kind>(kind: K, change: (items: Kinds[K][]) => Kinds[K][], message: string) {
   for (let attempt = 0; ; attempt++) {
-    const { posts, sha } = await readPosts();
-    const next = change(posts);
+    const { items, sha } = await readList(kind);
+    const next = change(items);
     try {
-      await put("public/posts.json", new TextEncoder().encode(JSON.stringify(next, null, 2) + "\n"), message, sha);
+      await put(`public/${kind}.json`, new TextEncoder().encode(JSON.stringify(next, null, 2) + "\n"), message, sha);
       return next;
     } catch (e) {
       if (attempt || (e as GitHubError).status !== 409) throw e;

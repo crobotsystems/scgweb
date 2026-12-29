@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { CATEGORIES, day, wordpressPosts, type Post } from "../api";
+import { Tours } from "./Tours";
 import Editor from "./Editor";
-import { changePosts, hasToken, readPosts, REPO, setToken, signIn, upload, GitHubError } from "./github";
+import { changeList, hasToken, readList, REPO, setToken, signIn, upload, GitHubError } from "./github";
 
 const RESERVED = new Set(["admin", "articles", "experiences", "contact", "tour", "category", "travel-category", "search", "wishlist", "assets", "uploads"]);
-const slugify = (s: string) =>
+export const slugify = (s: string) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const toLocalInput = (iso: string) => new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const blank = (): Post => ({ id: -Date.now(), slug: "", title: "", excerpt: "", content: "", cover: "", category: "local", status: "draft", published_at: "" });
@@ -45,7 +46,7 @@ function Form({ initial, onSaved, close }: { initial: Post; onSaved: (all: Post[
     const next = { ...post, slug, published_at: post.published_at || new Date().toISOString() };
     setBusy(true); setMessage("");
     try {
-      const all = await changePosts((posts) => {
+      const all = await changeList("posts", (posts) => {
         if (posts.some((p) => p.slug === slug && p.id !== next.id)) throw new Error("That URL slug is already used.");
         return posts.some((p) => p.id === next.id) ? posts.map((p) => (p.id === next.id ? next : p)) : [next, ...posts];
       }, `${next.status === "published" ? "Publish" : "Save draft"}: ${next.title}`);
@@ -94,9 +95,10 @@ function Posts({ signOut }: { signOut: () => void }) {
   const [editing, setEditing] = useState<Post | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("");
+  const [tab, setTab] = useState<"posts" | "tours">("posts");
 
   useEffect(() => {
-    readPosts().then((r) => setMine(r.posts), (e: GitHubError) => (e.status === 401 ? signOut() : setError(e.message)));
+    readList("posts").then((r) => setMine(r.items), (e: GitHubError) => (e.status === 401 ? signOut() : setError(e.message)));
     wordpressPosts().then(setTheirs, () => setError("WordPress posts could not be loaded; only posts from this panel are listed."));
   }, []);
 
@@ -110,27 +112,28 @@ function Posts({ signOut }: { signOut: () => void }) {
     <div className="admin">
       <aside>
         <strong>Split City Guide</strong>
-        <button className="link" onClick={() => setEditing(blank())}>New post</button>
+        <button className={tab === "posts" ? "link current" : "link"} onClick={() => setTab("posts")}>Posts</button>
+        <button className={tab === "tours" ? "link current" : "link"} onClick={() => setTab("tours")}>Tours</button>
         <Link to="/" target="_blank">View site</Link>
         <a href={`https://github.com/${REPO}/actions`} target="_blank" rel="noopener">Deployments</a>
         <button className="link" onClick={signOut}>Sign out</button>
       </aside>
       <div className="panel">
         {error && <p className="error">{error}</p>}
-        {editing ? <Form key={editing.id} initial={editing} onSaved={setMine} close={() => setEditing(null)} /> : (
+        {tab === "tours" ? <Tours signOut={signOut} /> : editing ? <Form key={editing.id} initial={editing} onSaved={setMine} close={() => setEditing(null)} /> : (
           <>
             <div className="head"><h1>Posts</h1><button className="btn" onClick={() => setEditing(blank())}>New post</button></div>
             <input type="search" placeholder="Filter by title" aria-label="Filter by title" value={filter} onChange={(e) => setFilter(e.target.value)} />
             {!mine && !error && <p>Loading…</p>}
-            <table><tbody>
+            <table className="list"><tbody>
               {mine && rows.map(({ post, local }) => (
                 <tr key={post.slug}>
                   <td><button className="link" onClick={() => setEditing(post)}>{post.title}</button></td>
                   <td>{day(post.published_at)}</td>
                   <td><span className={`badge ${local ? post.status : ""}`}>{local ? post.status : "WordPress"}</span></td>
-                  <td>{local && <button className="link" onClick={() => {
+                  <td className="acts"><button className="link" onClick={() => setEditing(post)}>Edit</button>{local && <button className="link" onClick={() => {
                     if (!window.confirm(`Delete "${post.title}"? If WordPress has a post with this address, that one will show again. Use Draft to hide it instead.`)) return;
-                    changePosts((all) => all.filter((p) => p.id !== post.id), `Delete: ${post.title}`).then(setMine, (e) => setError(e.message));
+                    changeList("posts", (all) => all.filter((p) => p.id !== post.id), `Delete: ${post.title}`).then(setMine, (e) => setError(e.message));
                   }}>Delete</button>}</td>
                 </tr>
               ))}

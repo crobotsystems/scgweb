@@ -87,7 +87,7 @@ export function TripFinder({ tours }: { tours: Tour[] }) {
       <h3>Find your day</h3>
       <label>I want<select value={kind} onChange={(e) => setKind(e.target.value)}>
         <option value="">Anything</option>{Object.entries(TOUR_CATEGORIES).map(([s, n]) => <option key={s} value={s}>{n}</option>)}</select></label>
-      <label>Travellers: {guests}<input type="range" min={1} max={15} value={guests} onChange={(e) => setGuests(Number(e.target.value))} /></label>
+      <label>Travellers: {guests}<input type="range" min={1} max={Math.max(1, ...tours.map((t) => t.max_guests))} value={guests} onChange={(e) => setGuests(Number(e.target.value))} /></label>
       <ul className="rows">{found.map((t) => <li key={t.slug}><Link to={`/tour/${t.slug}/`}><b>{euro(t.price_cents * guests)}</b><span>{t.title}</span></Link></li>)}</ul>
       {!found.length && <p><Link to="/contact/">Ask for a custom trip →</Link></p>}
     </div>

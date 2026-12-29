@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useApi, type Post, type Tour } from "../api";
 import { Search } from "../Layout";
@@ -6,8 +5,6 @@ import { NextDepartures, Sun, TripFinder, Weather } from "../widgets";
 import { PostCard, TourCard } from "./Cards";
 
 const UPLOADS = "https://splitcityguide.net/wp-content/uploads/2026";
-const SLIDES = [`${UPLOADS}/10/665_1920.jpg`, `${UPLOADS}/11/uvala.jpg`, `${UPLOADS}/11/marjanske-skale.jpg`];
-
 const CARDS = [
   ["Sea tours", "Boats, bays and island days", "/travel-category/sea-tours/", `${UPLOADS}/11/uvala.jpg`],
   ["Land tours", "Fortresses, ruins and mountain views", "/travel-category/land-tours/", `${UPLOADS}/12/0vk7777ds80v-720x480.jpeg`],
@@ -15,23 +12,19 @@ const CARDS = [
   ["Food & culture", "Konobas, markets and coffee", "/category/foodculture/", `${UPLOADS}/12/dx22227b-720x480.jpeg`],
 ];
 
+const BASE = import.meta.env.BASE_URL;
+
 function Hero() {
-  const [slide, set] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => set((s) => (s + 1) % SLIDES.length), 7000);
-    return () => clearInterval(t);
-  }, []);
   return (
     <section className="hero">
-      {SLIDES.map((src, i) => <div key={src} className={i === slide ? "slide on" : "slide"} style={{ backgroundImage: `url(${src})` }} />)}
+      <img className="hero-photo" src={`${BASE}hero.jpg`} srcSet={`${BASE}hero-small.jpg 1100w, ${BASE}hero.jpg 2000w`}
+        sizes="(max-width: 800px) 180vw, 100vw" alt="Palm trees along the Riva promenade on the Split waterfront" fetchPriority="high" />
       <div className="wrap">
         <p className="eyebrow">Split · Dalmatia · Croatia</p>
         <h1>Split, the way <em>locals</em> know it</h1>
         <p>Boat days to the islands, walks through the old town and the konobas we actually eat in.</p>
         <div className="actions"><Link className="btn" to="/experiences/">Browse experiences</Link><Link className="btn ghost" to="/articles/">Read the guide</Link></div>
         <Search />
-        <div className="dots">{SLIDES.map((s, i) => <button key={s} aria-label={`Photo ${i + 1}`} aria-pressed={i === slide} onClick={() => set(i)} />)}</div>
       </div>
     </section>
   );
