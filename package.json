@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build && cp dist/index.html dist/404.html",
+    "build:cpanel": "tsc -p tsconfig.json && SITE_BASE=/ VITE_DATA_URL=https://raw.githubusercontent.com/crobotsystems/scgweb/main/public/ vite build --outDir dist-cpanel && cp cpanel.htaccess dist-cpanel/.htaccess",
     "preview": "vite preview"
   },
   "dependencies": {

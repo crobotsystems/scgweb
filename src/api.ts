@@ -45,12 +45,15 @@ export function wordpressPosts(): Promise<Post[]> {
 
 /** Posts written in /admin, stored in the repository and published with the site. */
 async function repoPosts(): Promise<Post[]> {
-  const res = await fetch(`${import.meta.env.BASE_URL}posts.json`, { cache: "no-cache" }).catch(() => null);
+  const res = await fetch(`${DATA}posts.json`, { cache: "no-cache" }).catch(() => null);
   return res?.ok ? res.json() : [];
 }
 
+// Where admin-edited data is read from. Hosts other than GitHub Pages set this to the repository's raw URL.
+const DATA = import.meta.env.VITE_DATA_URL || import.meta.env.BASE_URL;
+
 export async function repoTours(): Promise<Tour[]> {
-  const res = await fetch(`${import.meta.env.BASE_URL}tours.json`, { cache: "no-cache" }).catch(() => null);
+  const res = await fetch(`${DATA}tours.json`, { cache: "no-cache" }).catch(() => null);
   if (!res?.ok) throw new ApiError("Tours could not be loaded right now.", res?.status ?? 0);
   return res.json();
 }
