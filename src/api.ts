@@ -1,0 +1,70 @@
+import { useEffect, useState } from "react";
+import tours from "./tours.json";
+
+export type Post = { id: number; slug: string; title: string; excerpt: string; content: string; cover: string; category: string; status: string; published_at: string };
+export type Tour = { id: number; slug: string; title: string; category: string; summary: string; content: string; cover: string; price_cents: number; duration: string; max_guests: number; departure: string; times: string; status: string; payment_link: string };
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+
+// No backend on GitHub Pages: tours ship with the app, articles come live from WordPress' public REST API.
+const WP = "https://splitcityguide.net/wp-json/wp/v2";
+
+const plain = (html: string) => new DOMParser().parseFromString(html, "text/html").body.textContent?.trim() ?? "";
+
+function toPost(p: any): Post {
+  return {
+    id: p.id, slug: decodeURIComponent(p.slug), status: "published",
+    title: plain(p.title.rendered), excerpt: plain(p.excerpt?.rendered ?? ""), content: p.content?.rendered ?? "",
+    cover: p._embedded?.["wp:featuredmedia"]?.[0]?.source_url ?? "",
+    category: p._embedded?.["wp:term"]?.[0]?.[0]?.slug ?? "local",
+    published_at: `${p.date_gmt}Z`,
+  };
+}
+
+async function wp(path: string) {
+  const res = await fetch(`${WP}${path}`).catch(() => null);
+  if (!res?.ok) throw new ApiError("Articles could not be loaded right now.", res?.status ?? 0);
+  return { data: (await res.json()) as any[], pages: Number(res.headers.get("x-wp-totalpages") ?? 1) };
+}
+
+export async function api<T>(path: string): Promise<T> {
+  const url = new URL(path, "http://local");
+  if (url.pathname === "/tours") return tours as T;
+
+  const slug = url.pathname.match(/^\/posts\/(.+)$/)?.[1];
+  if (slug) {
+    const { data } = await wp(`/posts?slug=${slug}&_embed=1`);
+    if (!data.length) throw new ApiError("Not found", 404);
+    return toPost(data[0]) as T;
+  }
+
+  const q = url.searchParams;
+  const params = new URLSearchParams({ _embed: "1", per_page: q.get("limit") ?? "9", page: q.get("page") ?? "1" });
+  if (q.get("q")) params.set("search", q.get("q")!);
+  if (q.get("category")) {
+    const { data } = await wp(`/categories?slug=${encodeURIComponent(q.get("category")!)}`);
+    if (!data.length) return { posts: [], pages: 1 } as T;
+    params.set("categories", String(data[0].id));
+  }
+  const { data, pages } = await wp(`/posts?${params}`);
+  return { posts: data.map(toPost), pages } as T;
+}
+
+export function useApi<T>(path: string) {
+  const [state, set] = useState<{ data?: T; error?: ApiError; path?: string }>({});
+  useEffect(() => {
+    let live = true;
+    api<T>(path).then((data) => live && set({ data, path }), (error) => live && set({ error, path }));
+    return () => { live = false; };
+  }, [path]);
+  return state.path === path ? state : {};
+}
+
+export const euro = (cents: number) => new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" }).format(cents / 100);
+export const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Zagreb" });
+
+export const CATEGORIES: Record<string, string> = { experiences: "Experiences", foodculture: "Food & Culture", history: "History", local: "Local" };
+export const TOUR_CATEGORIES: Record<string, string> = { "sea-tours": "Sea Tours", "land-tours": "Land Tours", "unique-tours": "Unique Tours" };
+export const tourCategory = (slug: string) => slug.replace("-tours", "");
