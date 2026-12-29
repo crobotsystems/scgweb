@@ -24,7 +24,7 @@ export default function Layout() {
 
   return (
     <>
-      <header className="top">
+      <header className={pathname === "/" ? "top over" : "top"}>
         <div className="wrap bar">
           <Link to="/" className="logo">Split <em>City Guide</em></Link>
           <button className="menu" aria-expanded={open} onClick={() => setOpen(!open)}>Menu</button>
@@ -51,7 +51,7 @@ export default function Layout() {
           <div><h3>Guide</h3>{Object.entries(CATEGORIES).map(([s, n]) => <Link key={s} to={`/category/${s}/`}>{n}</Link>)}</div>
           <div><h3>Search</h3><Search /></div>
         </div>
-        <p className="wrap small">© {new Date().getFullYear()} Split City Guide</p>
+        <p className="wrap small">© {new Date().getFullYear()} Split City Guide · <Link to="/admin">Admin</Link></p>
       </footer>
     </>
   );

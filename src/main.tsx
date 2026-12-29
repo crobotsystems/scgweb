@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Layout from "./Layout";
@@ -8,10 +8,14 @@ import { Experiences, TourPage, Wishlist } from "./pages/Tours";
 import { Contact, NotFound } from "./pages/Other";
 import "./styles.css";
 
+const Admin = lazy(() => import("./admin/Admin"));
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <Suspense fallback={<p className="wrap">Loading…</p>}>
         <Routes>
+          <Route path="/admin/*" element={<Admin />} />
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="experiences" element={<Experiences />} />
@@ -27,6 +31,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+        </Suspense>
     </BrowserRouter>
   </StrictMode>,
 );

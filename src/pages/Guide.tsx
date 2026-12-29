@@ -31,7 +31,7 @@ export function Articles() {
       <h1>{q ? `Search: ${q}` : category ? CATEGORIES[category] ?? category : "Guide to Split"}</h1>
       {error && <p className="error">{error.message}</p>}
       {data && !data.posts.length && <p>No articles here yet.</p>}
-      <div className="grid">{data?.posts.map((p) => <PostCard key={p.id} p={p} />)}</div>
+      <div className="grid">{data?.posts.map((p) => <PostCard key={p.slug} p={p} />)}</div>
       {data && data.pages > 1 && (
         <nav className="pager">
           {Array.from({ length: data.pages }, (_, i) => i + 1).map((n) =>

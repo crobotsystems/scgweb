@@ -13,5 +13,5 @@ export function sunTimes(date = new Date(), lat = 43.508, lon = 16.44) {
   const set = 720 - 4 * (lon - ha) - eq;
   const fmt = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zagreb" });
   const len = Math.round(set - rise);
-  return { sunrise: fmt(at(rise)), sunset: fmt(at(set)), daylight: `${Math.floor(len / 60)} h ${len % 60} min` };
+  return { riseAt: at(rise), setAt: at(set), sunrise: fmt(at(rise)), sunset: fmt(at(set)), daylight: `${Math.floor(len / 60)} h ${len % 60} min` };
 }

@@ -29,27 +29,59 @@ async function wp(path: string) {
   return { data: (await res.json()) as any[], pages: Number(res.headers.get("x-wp-totalpages") ?? 1) };
 }
 
+let wpCache: Promise<Post[]> | undefined;
+export function wordpressPosts(): Promise<Post[]> {
+  wpCache ??= (async () => {
+    const all: Post[] = [];
+    for (let page = 1, pages = 1; page <= pages && page <= 5; page++) {
+      const r = await wp(`/posts?_embed=1&per_page=100&page=${page}`);
+      pages = r.pages;
+      all.push(...r.data.map(toPost));
+    }
+    return all;
+  })();
+  wpCache.catch(() => { wpCache = undefined; }); // retry next time
+  return wpCache;
+}
+
+/** Posts written in /admin, stored in the repository and published with the site. */
+async function repoPosts(): Promise<Post[]> {
+  const res = await fetch(`${import.meta.env.BASE_URL}posts.json`, { cache: "no-cache" }).catch(() => null);
+  return res?.ok ? res.json() : [];
+}
+
+/** A repository post replaces the WordPress post with the same slug; a draft hides it. */
+async function allPosts() {
+  const [local, remote] = await Promise.allSettled([repoPosts(), wordpressPosts()]);
+  const mine = local.status === "fulfilled" ? local.value : [];
+  if (remote.status === "rejected" && !mine.length) throw remote.reason;
+  const slugs = new Set(mine.map((p) => p.slug));
+  const theirs = remote.status === "fulfilled" ? remote.value.filter((p) => !slugs.has(p.slug)) : [];
+  return [...mine, ...theirs]
+    .filter((p) => p.status === "published" && new Date(p.published_at) <= new Date())
+    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+}
+
 export async function api<T>(path: string): Promise<T> {
   const url = new URL(path, "http://local");
   if (url.pathname === "/tours") return tours as T;
+  const posts = await allPosts();
 
   const slug = url.pathname.match(/^\/posts\/(.+)$/)?.[1];
   if (slug) {
-    const { data } = await wp(`/posts?slug=${slug}&_embed=1`);
-    if (!data.length) throw new ApiError("Not found", 404);
-    return toPost(data[0]) as T;
+    const post = posts.find((p) => p.slug === decodeURIComponent(slug));
+    if (!post) throw new ApiError("Not found", 404);
+    return post as T;
   }
 
   const q = url.searchParams;
-  const params = new URLSearchParams({ _embed: "1", per_page: q.get("limit") ?? "9", page: q.get("page") ?? "1" });
-  if (q.get("q")) params.set("search", q.get("q")!);
-  if (q.get("category")) {
-    const { data } = await wp(`/categories?slug=${encodeURIComponent(q.get("category")!)}`);
-    if (!data.length) return { posts: [], pages: 1 } as T;
-    params.set("categories", String(data[0].id));
-  }
-  const { data, pages } = await wp(`/posts?${params}`);
-  return { posts: data.map(toPost), pages } as T;
+  const category = q.get("category");
+  const needle = (q.get("q") ?? "").toLowerCase();
+  const limit = Number(q.get("limit") ?? 9);
+  const page = Number(q.get("page") ?? 1);
+  const found = posts.filter((p) =>
+    (!category || p.category === category) && (!needle || `${p.title} ${p.content}`.toLowerCase().includes(needle)));
+  return { posts: found.slice((page - 1) * limit, page * limit), pages: Math.max(1, Math.ceil(found.length / limit)) } as T;
 }
 
 export function useApi<T>(path: string) {
